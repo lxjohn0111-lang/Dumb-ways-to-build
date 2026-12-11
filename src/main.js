@@ -102,7 +102,10 @@ class Main {
     const game = (ctx.game = new Game(env));
     ui.makeIcons();
     this.applySettings();
-    if (ctx.mobile) ctx.input.setupTouch(document.getElementById('touch'));
+    if (ctx.mobile) {
+      ctx.input.onHudTap = (x, y) => ui.hudTap(x, y);
+      ctx.input.setupTouch(document.getElementById('touch'));
+    }
     const slotBtn = document.getElementById('tSlot');
     if (slotBtn) slotBtn.addEventListener('touchstart', (e) => { e.preventDefault(); const p = ctx.player; if (p.tools.length) p.selectTool((p.toolIdx + 1) % p.tools.length); }, { passive: false });
 

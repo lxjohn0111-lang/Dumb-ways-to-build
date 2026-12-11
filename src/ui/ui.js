@@ -19,6 +19,8 @@ const el = (tag, cls, html) => {
 };
 const fmt = (n) => '$' + Math.round(n).toLocaleString('en-US');
 const fmtTime = (t) => Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0');
+// on touch screens, hints name the on-screen buttons instead of keys
+const MOBILE_KEYS = { E: 'GRAB', LMB: 'USE', Q: 'THROW', R: 'ROT', SPACE: 'JUMP', C: 'CAMERA' };
 const OBJ_HINTS = {
   gap: 'Grab planks with [E], aim at the roof edge and nail them with [LMB]. Nail more planks onto them to reach across!',
   climb: 'Stack crates and planks with [E] to climb up. Nail them together so they don\'t wobble!',
@@ -49,6 +51,86 @@ export class UI {
     this.hintsSeen = new Set();
     this.screen = null;
     this.build();
+    this.layout();
+    const relayout = () => { this.layout(); setTimeout(() => this.layout(), 250); };
+    addEventListener('resize', relayout);
+    addEventListener('orientationchange', relayout);
+    if (window.visualViewport) visualViewport.addEventListener('resize', relayout);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => this.layout());
+  }
+
+  // Size the HUD and touch controls from the viewport so nothing overlaps or falls off
+  // small screens (phones in either orientation, small embeds), and refit any open menu.
+  layout() {
+    const w = innerWidth, h = innerHeight;
+    const portrait = h > w * 1.05;
+    const s = Math.max(0.5, Math.min(1, w / 1280, h / 720));
+    const ts = Math.max(0.6, Math.min(1.1, h / 420, w / 520));
+    const st = document.documentElement.style;
+    st.setProperty('--s', s.toFixed(3));
+    st.setProperty('--ts', ts.toFixed(3));
+    this.s = s;
+    this.ts = ts;
+    const b = document.body.classList;
+    b.toggle('portrait', portrait);
+    b.toggle('short', !portrait && h < 500);
+    this.updateObjBottom();
+    this.placeHint();
+    this.fitMenu();
+  }
+  // hints and toasts are centred in the free strip between the bottom-left and bottom-right
+  // HUD pieces (health/hotbar on desktop, stick/buttons on touch) so they never cover them
+  placeHint() {
+    const W = innerWidth, s = this.s || 1, ts = this.ts || 1;
+    let L, R;
+    if (ctx.mobile && document.body.classList.contains('portrait')) { L = W * 0.04; R = W * 0.96; }
+    else if (ctx.mobile) {
+      L = 36 * ts + Math.max(96, 136 * ts) + 8;
+      R = W - (226 * ts + Math.max(44, 54 * ts)) - 8;
+    } else {
+      const hp = this.hud.querySelector('#health'), hb = this.hud.querySelector('#hotbar');
+      L = 26 * s + (hp ? hp.offsetWidth * s : 0) + 16;
+      R = W - 30 * s - (hb ? hb.offsetWidth * s : 0) - 16;
+    }
+    const w = Math.max(200, Math.min(560, R - L));
+    const x = Math.max(w / 2 + 6, Math.min(W - w / 2 - 6, (L + R) / 2));
+    const st = document.documentElement.style;
+    st.setProperty('--hintx', Math.round(x) + 'px');
+    st.setProperty('--hintw', Math.round(w) + 'px');
+  }
+  // where the (scaled, wrapping) objective ends, so the mobile hotbar/stats can sit under it
+  updateObjBottom() {
+    const o = this.el && this.el.obj;
+    if (!o) return;
+    const s = this.s || 1;
+    document.documentElement.style.setProperty('--objb', Math.round(30 * s + o.offsetHeight * s) + 'px');
+  }
+  // shrink a menu (CSS zoom) until it fits the screen; past the floor the menu scrolls instead
+  fitMenu() {
+    const m = this.menus;
+    if (!m || !m.classList.contains('on')) return;
+    const W = m.clientWidth - 16, H = m.clientHeight - 16;
+    for (const c of m.children) {
+      c.style.zoom = '';
+      const cw = c.offsetWidth, ch = c.offsetHeight;
+      if (!cw || !ch) continue;
+      const k = Math.max(0.42, Math.min(1, W / cw, H / ch));
+      if (k < 0.995) c.style.zoom = k.toFixed(3);
+    }
+  }
+  // tap on a hotbar slot (touch) selects that tool
+  hudTap(x, y) {
+    if (!this.hud.classList.contains('on') || this.screen) return false;
+    const slots = this.el.hbSlots.children;
+    for (let i = 0; i < slots.length; i++) {
+      const r = slots[i].getBoundingClientRect();
+      if (x >= r.left - 4 && x <= r.right + 4 && y >= r.top - 4 && y <= r.bottom + 4) {
+        const p = ctx.player;
+        if (p && p.tools[i]) p.selectTool(i);
+        return true;
+      }
+    }
+    return false;
   }
 
   build() {
@@ -126,6 +208,11 @@ export class UI {
     });
     const t = pl.tool;
     this.el.hbName.textContent = t ? TOOLS[t.id].name : '';
+    if (ctx.mobile) {
+      const f = document.getElementById('tFire');
+      const label = t ? TOOLS[t.id].action : 'USE';
+      if (f && f.textContent !== label) f.textContent = label;
+    }
     this.updateActions();
   }
   updateActions() {
@@ -162,12 +249,14 @@ export class UI {
     const seen = ctx.save.data.hintsSeen || (ctx.save.data.hintsSeen = {});
     if ((seen[k] || 0) >= 2) return;
     seen[k] = (seen[k] || 0) + 1;
-    this.el.hint.innerHTML = text.replace(/\[([A-Z0-9]+)\]/g, '<kbd>$1</kbd>');
+    this.placeHint();
+    this.el.hint.innerHTML = text.replace(/\[([A-Z0-9]+)\]/g, (_, k) => `<kbd>${ctx.mobile ? MOBILE_KEYS[k] || (/^\d$/.test(k) ? 'TOOL' : k) : k}</kbd>`);
     this.el.hint.classList.add('on');
+    if (ctx.mobile) document.documentElement.style.setProperty('--hinth', this.el.hint.offsetHeight + 'px');
     clearTimeout(this.hintTimer);
     this.hintTimer = setTimeout(() => this.hideHint(), 7000);
   }
-  hideHint() { this.el.hint.classList.remove('on'); }
+  hideHint() { this.el.hint.classList.remove('on'); document.documentElement.style.setProperty('--hinth', '0px'); }
 
   damageFlash(a, death) {
     const d = this.el.dmg;
@@ -292,9 +381,9 @@ export class UI {
     const h = pl.hover;
     if (pl.alive) {
       if (pl.holding) { hov = 'hold'; }
-      else if (L.nearClock && L.currentObjective() && L.currentObjective().punch) { prompt = `<kbd>${ctx.mobile ? '✋' : 'E'}</kbd> Clock out`; hov = 'use'; }
+      else if (L.nearClock && L.currentObjective() && L.currentObjective().punch) { prompt = `<kbd>${ctx.mobile ? 'GRAB' : 'E'}</kbd> Clock out`; hov = 'use'; }
       else if (h) {
-        const key = ctx.mobile ? '✋' : 'E';
+        const key = ctx.mobile ? 'GRAB' : 'E';
         if (h.kind === 'grab') { prompt = `<kbd>${key}</kbd> Grab ${nameOf(h.obj)}`; hov = 'grab'; }
         else if (h.kind === 'nailed') { prompt = `<span class="muted">Nailed down</span>`; hov = 'nailed'; }
         else if (h.kind === 'lever') { prompt = `<kbd>${key}</kbd> Pull lever`; hov = 'use'; }
@@ -319,6 +408,7 @@ export class UI {
       this.el.objSub.textContent = o ? `Task ${Math.min(total, o.index + 1)} of ${total}` : '';
       void ob.offsetWidth;
       ob.classList.add('in');
+      this.updateObjBottom();
       if (o) {
         const segType = o.hint || guessSeg(o.text);
         if (segType && OBJ_HINTS[segType]) this.hint(OBJ_HINTS[segType], 'obj_' + segType);
@@ -387,6 +477,7 @@ export class UI {
   // ---------------------------------------------------------------- menus
   hideMenus() {
     this.menus.innerHTML = '';
+    this.menus.scrollTop = 0;
     this.menus.className = '';
     this.screen = null;
     if (this.preview) { this.preview.stop(); this.preview = null; }
@@ -398,6 +489,10 @@ export class UI {
     this.menus.className = 'on ' + cls;
     this.menus.innerHTML = html;
     this.menus.querySelectorAll('button').forEach((b) => b.addEventListener('mouseenter', () => ctx.audio.play('hover', 0.5)));
+    this.menus.scrollTop = 0;
+    this.fitMenu();
+    requestAnimationFrame(() => this.fitMenu());
+    this.menus.querySelectorAll('img').forEach((im) => { if (!im.complete) im.addEventListener('load', () => this.fitMenu(), { once: true }); });
     return this.menus;
   }
   bind(sel, fn) {

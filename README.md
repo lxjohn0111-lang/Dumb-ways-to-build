@@ -13,14 +13,16 @@ The game drops you straight into a job the moment it loads; menus only appear wh
 | Move / look | WASD + mouse | left stick + drag |
 | Jump (let go of balloons) | Space | JUMP |
 | Sprint | Shift | push stick to the edge |
-| Use tool | Left mouse | FIRE |
+| Use tool | Left mouse | big action button (shows NAIL, SMASH, YANK...) |
 | Grab / drop | E or right mouse | GRAB |
 | Throw held object | Q | THROW |
 | Rotate held object | R (T flips) | ROT |
 | Hold distance | Mouse wheel | |
-| Select tool | 1–7 | tool button |
-| Photo | C | |
+| Select tool | 1–7 | TOOL button, or tap a hotbar slot |
+| Photo | C | camera button |
 | Pause / menu | Esc or P | pause button |
+
+The HUD, touch controls and menus scale to the screen, so the game fits landscape and portrait phones, tablets and small embeds. On touch screens, hints name the on-screen buttons instead of keys.
 
 ## Tools
 

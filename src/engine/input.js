@@ -125,14 +125,21 @@ export class Input {
     const knob = root.querySelector('#tKnob');
     let stickId = null, sx = 0, sy = 0;
     let lookId = null, lx = 0, ly = 0;
-    const R = 55;
+    let R = 55;
     const onStart = (e) => {
       for (const t of e.changedTouches) {
         const el = t.target;
         if (el.closest && el.closest('.tbtn')) continue;
+        // tapping a hotbar slot picks that tool
+        if (this.onHudTap && this.onHudTap(t.clientX, t.clientY)) continue;
         if (t.clientX < innerWidth * 0.4 && stickId === null) {
           stickId = t.identifier; sx = t.clientX; sy = t.clientY;
-          stick.style.left = sx - 70 + 'px'; stick.style.top = sy - 70 + 'px';
+          const half = stick.offsetWidth / 2 || 70;
+          R = half * 0.8;
+          // keep the whole ring on screen even when the thumb lands near an edge
+          const cx = Math.max(half + 4, Math.min(innerWidth - half - 4, sx)), cy = Math.max(half + 4, Math.min(innerHeight - half - 4, sy));
+          stick.style.left = cx - half + 'px'; stick.style.top = cy - half + 'px';
+          stick.style.bottom = 'auto';
           stick.classList.add('on');
         } else if (lookId === null) {
           lookId = t.identifier; lx = t.clientX; ly = t.clientY;
@@ -161,6 +168,7 @@ export class Input {
         if (t.identifier === stickId) {
           stickId = null; this.move.x = this.move.y = 0;
           knob.style.transform = ''; stick.classList.remove('on');
+          stick.style.left = stick.style.top = stick.style.bottom = '';
           this.keys.delete('sprint');
         } else if (t.identifier === lookId) lookId = null;
       }
@@ -188,5 +196,6 @@ export class Input {
     btn('#tRot', 'rotate');
     btn('#tThrow', 'throw');
     btn('#tPause', 'pause');
+    btn('#tPhoto', 'photo');
   }
 }

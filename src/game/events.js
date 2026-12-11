@@ -77,7 +77,7 @@ export class Events {
     this.count++;
     ctx.game.stat('events');
     const d = EVENT_DEFS[id];
-    ctx.ui.eventBanner(d.title, d.sub);
+    ctx.ui.eventBanner(d.title, ctx.mobile ? d.sub.replace('Press C', 'Tap the camera') : d.sub);
     ctx.audio.play('whistle', 0.7);
   }
   allowed(k) {
