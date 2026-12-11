@@ -393,6 +393,7 @@ export class UI {
   }
   open(name, html, cls = '') {
     this.hideMenus();
+    this.menus.onclick = null;
     this.screen = name;
     this.menus.className = 'on ' + cls;
     this.menus.innerHTML = html;
@@ -419,9 +420,11 @@ export class UI {
         ${ctx.mobile ? '' : `<div class="rp-keys"><span><kbd>WASD</kbd> Move</span><span><kbd>SPACE</kbd> Jump</span><span><kbd>E</kbd> Grab</span><span>${SVG.lmb} Use tool</span><span><kbd>1-7</kbd> Tools</span><span><kbd>C</kbd> Photo</span><span><kbd>ESC</kbd> Menu</span></div>`}
       </div>`;
     this.open('resume', html, 'clear');
-    const go = () => { ctx.main.play(); };
+    let started = false;
+    const go = () => { if (started) return; started = true; ctx.main.play(); };
     this.bind('#rpGo', go);
-    this.menus.querySelector('.rp').addEventListener('click', (e) => { if (e.target === e.currentTarget) go(); });
+    // a click anywhere starts the shift
+    this.menus.onclick = () => { if (this.screen === 'resume') go(); };
   }
 
   pauseMenu() {

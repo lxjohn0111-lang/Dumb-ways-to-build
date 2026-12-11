@@ -146,6 +146,8 @@ export class Player {
     const inp = ctx.input;
     // look
     const s = 0.0022 * inp.sens;
+    const edge = inp.edgeTurn();
+    if (edge) inp.mouse.dx += edge * 900 * dt;
     this.lookDX = inp.mouse.dx;
     this.lookDY = inp.mouse.dy;
     if (this.alive) {

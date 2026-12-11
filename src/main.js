@@ -129,9 +129,8 @@ class Main {
     ctx.input.onUnlock = () => {
       if (ctx.game.state === 'play' && !ctx.paused) this.pause();
     };
-    document.addEventListener('pointerlockerror', () => {
-      if (ctx.game.state === 'play') { this.pause(true); ctx.ui.toastMenu('Click again to grab the mouse'); }
-    });
+    // if this page isn't allowed to lock the pointer (some embeds), play with a free cursor instead
+    document.addEventListener('pointerlockerror', () => this.useFreeMouse());
     document.addEventListener('visibilitychange', () => {
       if (document.hidden && ctx.game.state === 'play' && !ctx.paused) this.pause();
     });
@@ -192,6 +191,12 @@ class Main {
     this.last = performance.now();
     ctx.sdk.gameplayStart();
     ctx.audio.setMusicMode('job');
+  }
+  useFreeMouse() {
+    if (ctx.input.freeMouse || ctx.mobile) return;
+    ctx.input.freeMouse = true;
+    ctx.renderer.domElement.style.cursor = 'crosshair';
+    if (ctx.game.state === 'play' && !ctx.paused) ctx.ui.toast('Mouse lock unavailable here: move the mouse to look, rest it at the edge to keep turning');
   }
   pause(noMenu = false) {
     ctx.paused = true;

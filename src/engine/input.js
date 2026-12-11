@@ -8,6 +8,8 @@ export class Input {
     this.pressed = new Set(); // edge-triggered actions
     this.mouse = { dx: 0, dy: 0, left: false, right: false, wheel: 0 };
     this.locked = false;
+    this.freeMouse = false; // fallback when the page can't lock the pointer (some embeds)
+    this.cursor = { x: 0.5, y: 0.5, inside: false };
     this.sens = 1;
     this.invertY = false;
     this.move = { x: 0, y: 0 };
@@ -34,7 +36,7 @@ export class Input {
     addEventListener('blur', () => { this.keys.clear(); this.mouse.left = this.mouse.right = false; });
     canvas.addEventListener('mousedown', (e) => {
       if (ctx.mobile) return;
-      if (!this.locked) return;
+      if (!this.locked && !(this.freeMouse && this.enabled)) return;
       if (e.button === 0) { this.mouse.left = true; this.pressed.add('fire'); }
       if (e.button === 2) { this.mouse.right = true; this.pressed.add('grab'); }
     });
@@ -44,12 +46,16 @@ export class Input {
     });
     canvas.addEventListener('contextmenu', (e) => e.preventDefault());
     addEventListener('mousemove', (e) => {
-      if (!this.locked) return;
+      this.cursor.x = e.clientX / Math.max(1, innerWidth);
+      this.cursor.y = e.clientY / Math.max(1, innerHeight);
+      this.cursor.inside = true;
+      if (!this.locked && !(this.freeMouse && this.enabled)) return;
       this.mouse.dx += e.movementX;
       this.mouse.dy += e.movementY;
     });
+    document.addEventListener('mouseleave', () => { this.cursor.inside = false; });
     addEventListener('wheel', (e) => {
-      if (!this.locked) return;
+      if (!this.locked && !(this.freeMouse && this.enabled)) return;
       this.mouse.wheel += Math.sign(e.deltaY);
     }, { passive: true });
     document.addEventListener('pointerlockchange', () => {
@@ -57,13 +63,30 @@ export class Input {
       if (!this.locked && this.onUnlock) this.onUnlock();
     });
   }
+  // free-mouse mode: keep turning while the cursor rests near the left/right edge
+  edgeTurn() {
+    if (!this.freeMouse || !this.enabled || !this.cursor.inside || this.locked) return 0;
+    const x = this.cursor.x, E = 0.1;
+    if (x < E) return -(1 - x / E);
+    if (x > 1 - E) return (x - (1 - E)) / E;
+    return 0;
+  }
   lock() {
-    if (ctx.mobile) return;
+    if (ctx.mobile || this.freeMouse) return;
+    const c = this.canvas;
+    const fail = () => document.dispatchEvent(new Event('pointerlockerror'));
+    if (!c.requestPointerLock) return fail();
+    const retry = () => {
+      try {
+        const p2 = c.requestPointerLock();
+        if (p2 && p2.catch) p2.catch(() => {});
+      } catch (e) { fail(); }
+    };
     try {
-      const p = this.canvas.requestPointerLock({ unadjustedMovement: true });
-      if (p && p.catch) p.catch(() => this.canvas.requestPointerLock());
+      const p = c.requestPointerLock({ unadjustedMovement: true });
+      if (p && p.catch) p.catch(retry);
     } catch (e) {
-      this.canvas.requestPointerLock();
+      retry();
     }
   }
   unlock() {
