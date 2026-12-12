@@ -1,4 +1,6 @@
-// Save data: cash, xp, tower floors, unlocks, crew, upgrades, stats. Stored via the CrazyGames SDK data module.
+// Save data: cash, xp, tower floors, unlocks, crew, upgrades, stats.
+// Stored through the CrazyGames SDK Data module (see CGSDK.getItem/setItem), so progress
+// survives on CrazyGames for guests and follows logged-in players across devices.
 import { ctx } from '../engine/ctx.js';
 import { SKIN_TONES, HAIR_COLORS } from '../models/characters.js';
 
@@ -38,6 +40,18 @@ export class Save {
   constructor() {
     this.data = defaultSave();
     this.timer = null;
+    // write any pending change before the tab is hidden or closed
+    const flush = () => { if (this.timer) this.save(true); };
+    addEventListener('pagehide', flush);
+    document.addEventListener('visibilitychange', () => { if (document.hidden) flush(); });
+    // logging in/out on CrazyGames swaps the stored progress: drop the pending write (it
+    // belongs to the previous player) and reload
+    if (ctx.sdk) ctx.sdk.onAuthChange(() => {
+      clearTimeout(this.timer);
+      this.timer = null;
+      this.load();
+      if (ctx.main && ctx.main.onSaveReloaded) ctx.main.onSaveReloaded();
+    });
   }
   load() {
     try {

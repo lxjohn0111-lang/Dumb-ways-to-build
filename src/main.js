@@ -142,6 +142,15 @@ class Main {
     requestAnimationFrame((t) => this.loop(t));
   }
 
+  // the CrazyGames account changed (login/logout): show that player's progress
+  onSaveReloaded() {
+    const ui = ctx.ui;
+    this.applySettings();
+    ui.updateCash();
+    ui.updateTowerChip();
+    const reopen = { pause: 'pauseMenu', jobs: 'jobBoard', locker: 'locker', crew: 'crewScreen', shop: 'shop', tower: 'towerScreen', settings: 'settings' }[ui.screen];
+    if (reopen) ui[reopen]();
+  }
   applySettings() {
     const s = ctx.save.data.settings;
     const inp = ctx.input;
