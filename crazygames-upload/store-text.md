@@ -14,8 +14,8 @@ Hard Hat Havoc is a first-person physics puzzle game set on the roofs of a busy 
 - **Sledgehammer:** smash boarded doors and pry nails loose.
 - **Plunger Gun:** yank levers and pull objects towards you.
 - **Grapple Gun:** zip across gaps to HOOK HERE signs.
-- **Balloon Gun:** float yourself up or tie balloons to crates and planks.
-- **Sticky Dynamite:** stick it to a wall, step back, boom.
+- **Balloon Pump:** float yourself up or tie balloons to crates and planks.
+- **Dynamite:** throw it, it sticks to walls, step back, boom.
 - **Spring Pad:** bounce to places you have no business reaching.
 
 Earn up to 3 stars per job, find 3 hidden golden bolts, rank up, and spend your pay on hats, outfits, new crew members and tool upgrades. Play 4 districts of handcrafted jobs, endless Overtime shifts with random modifiers and a double-pay Daily Contract. Your progress is saved automatically.

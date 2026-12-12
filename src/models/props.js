@@ -463,11 +463,13 @@ function dynamiteWorldGeo() {
 }
 function pianoGeo() {
   return sculptGeo('piano', (s) => {
-    s.box([0, 0.75, 0], [0.75, 0.62, 0.32], 0.05, { color: '#1d1f24' });
-    s.box([0, 0.68, 0.42], [0.72, 0.06, 0.15], 0.02, { k: 0.02, color: '#1d1f24' });
+    // warm lacquered red so it reads against any sky (pure black looked like a flat slab)
+    s.box([0, 0.75, 0], [0.75, 0.62, 0.32], 0.05, { color: '#a8343f' });
+    s.box([0, 1.39, 0], [0.78, 0.035, 0.35], 0.02, { k: 0.03, color: '#7c2430' });
+    s.box([0, 0.68, 0.42], [0.72, 0.06, 0.15], 0.02, { k: 0.02, color: '#8e2a35' });
     s.box([0, 0.75, 0.44], [0.66, 0.025, 0.12], 0.005, { k: 0.005, color: '#f4f4f0' });
     for (let i = 0; i < 14; i++) s.box([-0.6 + i * 0.09, 0.78, 0.42], [0.015, 0.01, 0.07], 0.002, { k: 0.002, color: '#111111' });
-    for (const sx of [1, -1]) s.cylinder([sx * 0.6, 0.18, 0.4], 0.04, 0.18, 0.02, { k: 0.02, color: '#1d1f24' });
+    for (const sx of [1, -1]) s.cylinder([sx * 0.6, 0.18, 0.4], 0.04, 0.18, 0.02, { k: 0.02, color: '#5c1d26' });
   }, { cell: 0.018 });
 }
 function coffeeGeo() {

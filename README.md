@@ -26,7 +26,7 @@ The HUD, touch controls and menus scale to the screen, so the game fits landscap
 
 ## Tools
 
-Nail Gun (nail planks to the roof or to each other: hold a piece against something and fire), Sledgehammer (smash boards, pry nails loose), Plunger Gun (yank levers and objects), Grapple Gun (zip to HOOK HERE signs), Balloon Gun (float yourself or tie balloons to stuff), Sticky Dynamite (sticks to walls, then boom) and the Spring Pad.
+Nail Gun (nail planks to the roof or to each other: hold a piece against something and fire), Sledgehammer (smash boards, pry nails loose), Plunger Gun (yank levers and objects), Grapple Gun (zip to HOOK HERE signs), Balloon Pump (float yourself or tie balloons to stuff), Dynamite (throw it, it sticks to walls, then boom) and the Spring Pad.
 
 ## Progression
 
