@@ -89,6 +89,10 @@ export class Player {
     this.nails = [];
     this.selfBalloons.forEach((b) => b.g.parent && b.g.parent.remove(b.g));
     this.selfBalloons = [];
+    // a job (re)started mid-float must not keep the balloon lift
+    this.balloonTime = 0;
+    this.floatDown = 0;
+    this.deflate = null;
     this.flyBalloons = [];
     this.springs = [];
     this.holding = null;
